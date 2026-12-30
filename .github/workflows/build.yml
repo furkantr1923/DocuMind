@@ -46,3 +46,19 @@ jobs:
             artifacts/DocuMind-Setup.exe
             artifacts/*.zip
             artifacts/SHA256SUMS.txt
+      - name: Browser diagnosis (temporary)
+        if: always()
+        run: |
+          $html = (Resolve-Path tests/DocuMind.Tests/Fixtures/sayfa.html).Path; $url = ([Uri]$html).AbsoluteUri
+          $edge = "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe"; $chrome = "$env:ProgramFiles\Google\Chrome\Application\chrome.exe"
+          $i = 0
+          foreach ($exe in $edge, $chrome) { foreach ($v in 'base', 'nohost', 'nogpu-off', 'sandbox') {
+            $i++; $d = "$env:RUNNER_TEMP\b$i"; New-Item $d -ItemType Directory | Out-Null
+            $a = @('--headless=new', '--no-first-run', "--user-data-dir=$d", '--no-pdf-header-footer', "--print-to-pdf=$d\o.pdf")
+            if ($v -ne 'nogpu-off') { $a += '--disable-gpu' }
+            if ($v -ne 'nohost') { $a += '"--host-resolver-rules=MAP * ~NOTFOUND"' }
+            if ($v -eq 'sandbox') { $a += '--no-sandbox' }
+            $t = Get-Date; $p = Start-Process $exe ($a + $url) -PassThru -RedirectStandardError "$d\e.txt"; $done = $p.WaitForExit(25000)
+            Start-Sleep 1; "RESULT $(Split-Path $exe -Leaf) $v exited=$done sec=$([int]((Get-Date)-$t).TotalSeconds) pdf=$(Test-Path "$d\o.pdf")"
+            if (-not $done) { $p.Kill($true) }; Get-Content "$d\e.txt" -Tail 4 | ForEach-Object { "RESULT   $_" }
+          } }

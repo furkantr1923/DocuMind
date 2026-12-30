@@ -32,7 +32,7 @@ internal static partial class FontSubsetter
                     var map = font.Elements.GetDictionary("/ToUnicode");
                     if (file?.Stream is null) continue;
                     if (map?.Stream is null) { unknown.Add(file); continue; }
-                    names[file] = cid!.Elements.GetDictionary("/FontDescriptor")!.Elements.GetName("/FontName").TrimStart('/');
+                    names[file] = cid!.Elements.GetDictionary("/FontDescriptor")!.Elements.GetName("/FontName").TrimStart('/').Split('+')[^1]; // without the "ABCDEF+" tag
                     if (!used.TryGetValue(file, out var set)) used[file] = set = [0];
                     CollectGlyphs(System.Text.Encoding.ASCII.GetString(map.Stream.UnfilteredValue), set);
                     CollectWidths(cid!.Elements.GetArray("/W"), set);

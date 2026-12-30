@@ -37,7 +37,7 @@ foreach ($d in $dirs) {
 $nsis = @("${env:ProgramFiles(x86)}\NSIS\makensis.exe", "$env:ProgramFiles\NSIS\makensis.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $nsis) { $nsis = (Get-Command makensis -ErrorAction Stop).Source }
 Push-Location installer
-try { Run { & $nsis /V2 /INPUTCHARSET UTF8 "/DVERSION=$version" "/DSOURCE=$app" "/DFILES=$out" "/DOUTPUT=$out\DocuMind-Setup.exe" DocuMind.nsi } } finally { Pop-Location }
+try { Run { & $nsis /V2 /INPUTCHARSET UTF8 "/DVERSION=$version" "/DSOURCE=$app" "/DFILELIST=$out\install-files.nsh" "/DOUTPUT=$out\DocuMind-Setup.exe" DocuMind.nsi } } finally { Pop-Location }
 Compress-Archive $app "$out\DocuMind-$version-portable-win-x64.zip"
 Remove-Item "$out\install-files.nsh"
 Get-ChildItem $out -File | Where-Object Name -ne 'SHA256SUMS.txt' | ForEach-Object { "$((Get-FileHash $_.FullName).Hash.ToLower())  $($_.Name)" } | Set-Content "$out\SHA256SUMS.txt"

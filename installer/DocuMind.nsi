@@ -10,7 +10,7 @@ SetCompressorDictSize 64
 !include x64.nsh
 !include WinVer.nsh
 !include FileFunc.nsh
-!include "${FILES}/install-files.nsh"
+!include "${FILELIST}"
 
 !define APP "DocuMind"
 !define PUBLISHER "Furkan Baykal"
