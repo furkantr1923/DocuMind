@@ -11,15 +11,19 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
       - name: Install NSIS
         run: choco install nsis -y --no-progress
-      - name: Test, publish and build the installer
-        run: ./build/build.ps1
+      - name: Publish and build the installer
+        run: ./build/build.ps1 -SkipTests
+      - name: Unit tests
+        if: always()
+        run: dotnet test tests/DocuMind.Tests -c Release
       - name: Install silently and run the application self-test
+        if: always()
         run: |
           $p = Start-Process artifacts/DocuMind-Setup.exe '/S' -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "Setup failed: $($p.ExitCode)" }
@@ -30,12 +34,12 @@ jobs:
           if (-not $p.WaitForExit(420000)) { $p.Kill(); Write-Host 'Timed out' }
           Get-Content "$env:RUNNER_TEMP\selftest\rapor.txt" -Encoding utf8
           if ($p.ExitCode -ne 0) { throw "Self-test failed: $($p.ExitCode)" }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: selftest
           path: ${{ runner.temp }}/selftest
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: DocuMind
           path: |

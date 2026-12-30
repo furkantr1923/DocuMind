@@ -23,21 +23,25 @@ internal static partial class FontSubsetter
             using (var doc = PdfReader.Open(path, PdfDocumentOpenMode.Modify))
             {
                 var used = new Dictionary<PdfDictionary, HashSet<int>>();
+                var names = new Dictionary<PdfDictionary, string>();
+                var unknown = new HashSet<PdfDictionary>(); // glyph usage unknown: leave the font alone
                 foreach (var font in doc.Internals.GetAllObjects().OfType<PdfDictionary>().Where(d => d.Elements.GetName("/Subtype") == "/Type0"))
                 {
                     var cid = font.Elements.GetArray("/DescendantFonts")?.Elements.GetDictionary(0);
                     var file = cid?.Elements.GetDictionary("/FontDescriptor")?.Elements.GetDictionary("/FontFile2");
                     var map = font.Elements.GetDictionary("/ToUnicode");
                     if (file?.Stream is null) continue;
-                    if (map?.Stream is null) { used.Remove(file); return; } // glyph usage unknown
+                    if (map?.Stream is null) { unknown.Add(file); continue; }
+                    names[file] = cid!.Elements.GetDictionary("/FontDescriptor")!.Elements.GetName("/FontName").TrimStart('/');
                     if (!used.TryGetValue(file, out var set)) used[file] = set = [0];
                     CollectGlyphs(System.Text.Encoding.ASCII.GetString(map.Stream.UnfilteredValue), set);
                     CollectWidths(cid!.Elements.GetArray("/W"), set);
                 }
+                foreach (var file in unknown) used.Remove(file);
                 if (used.Count == 0) return;
                 foreach (var (file, glyphs) in used)
                 {
-                    if (Subset(file.Stream!.UnfilteredValue, glyphs) is not { } small) continue;
+                    if (Subset(file.Stream!.UnfilteredValue, glyphs, names[file]) is not { } small) continue;
                     file.Stream.Value = small;
                     file.Elements.Remove("/Filter");
                     file.Elements.Remove("/DecodeParms");
@@ -89,14 +93,18 @@ internal static partial class FontSubsetter
     }
 
     /// <summary>Returns null for fonts that are not plain TrueType.</summary>
-    private static byte[]? Subset(byte[] font, HashSet<int> glyphs)
+    private static byte[]? Subset(byte[] font, HashSet<int> glyphs, string name)
     {
         ushort U16(int at) => BinaryPrimitives.ReadUInt16BigEndian(font.AsSpan(at));
         uint U32(int at) => BinaryPrimitives.ReadUInt32BigEndian(font.AsSpan(at));
-        if (U32(0) is not (0x00010000 or 0x74727565)) return null;
-        var tables = new Dictionary<string, (int Offset, int Length)>();
-        for (int i = 0, n = U16(4); i < n; i++)
-            tables[System.Text.Encoding.ASCII.GetString(font, 12 + i * 16, 4)] = ((int)U32(12 + i * 16 + 8), (int)U32(12 + i * 16 + 12));
+        var start = 0;
+        if (U32(0) == 0x74746366) // "ttcf": Windows ships fonts such as Cambria as collections, take the member that was used
+        {
+            start = Enumerable.Range(0, (int)U32(8)).Select(i => (int)U32(12 + i * 4)).FirstOrDefault(o => PostScriptName(font, o) == name, -1);
+            if (start < 0) return null;
+        }
+        if (U32(start) is not (0x00010000 or 0x74727565)) return null;
+        var tables = Tables(font, start);
         if (!tables.ContainsKey("glyf") || !tables.ContainsKey("loca") || !tables.ContainsKey("head") || !tables.ContainsKey("maxp")) return null;
 
         int count = U16(tables["maxp"].Offset + 4), loca = tables["loca"].Offset, glyf = tables["glyf"].Offset;
@@ -135,9 +143,34 @@ internal static partial class FontSubsetter
         BinaryPrimitives.WriteUInt32BigEndian(head.AsSpan(8), 0);
         BinaryPrimitives.WriteInt16BigEndian(head.AsSpan(50), 1);
         var keep = new SortedDictionary<string, byte[]>(StringComparer.Ordinal) { ["glyf"] = data.ToArray(), ["loca"] = offsets, ["head"] = head };
-        foreach (var name in new[] { "cvt ", "fpgm", "hhea", "hmtx", "maxp", "prep", "cmap", "OS/2", "post", "name" })
-            if (tables.TryGetValue(name, out var t) && (name is not ("post" or "name" or "cmap") || t.Length < 4096)) keep[name] = font.AsSpan(t.Offset, t.Length).ToArray();
+        foreach (var table in new[] { "cvt ", "fpgm", "hhea", "hmtx", "maxp", "prep", "cmap", "OS/2", "post", "name" })
+            if (tables.TryGetValue(table, out var t) && (table is not ("post" or "name" or "cmap") || t.Length < 4096)) keep[table] = font.AsSpan(t.Offset, t.Length).ToArray();
         return Assemble(keep);
+    }
+
+    private static Dictionary<string, (int Offset, int Length)> Tables(byte[] font, int start)
+    {
+        var tables = new Dictionary<string, (int Offset, int Length)>();
+        for (int i = 0, n = BinaryPrimitives.ReadUInt16BigEndian(font.AsSpan(start + 4)); i < n; i++)
+        {
+            var entry = font.AsSpan(start + 12 + i * 16, 16);
+            tables[System.Text.Encoding.ASCII.GetString(entry[..4])] = ((int)BinaryPrimitives.ReadUInt32BigEndian(entry[8..]), (int)BinaryPrimitives.ReadUInt32BigEndian(entry[12..]));
+        }
+        return tables;
+    }
+
+    private static string? PostScriptName(byte[] font, int start)
+    {
+        if (!Tables(font, start).TryGetValue("name", out var t)) return null;
+        ushort U16(int at) => BinaryPrimitives.ReadUInt16BigEndian(font.AsSpan(at));
+        for (int i = 0, n = U16(t.Offset + 2); i < n; i++)
+        {
+            var record = t.Offset + 6 + i * 12;
+            if (U16(record + 6) != 6) continue;
+            var text = font.AsSpan(t.Offset + U16(t.Offset + 4) + U16(record + 10), U16(record + 8));
+            return (U16(record) == 1 ? System.Text.Encoding.ASCII : System.Text.Encoding.BigEndianUnicode).GetString(text);
+        }
+        return null;
     }
 
     private static byte[] Assemble(SortedDictionary<string, byte[]> tables)

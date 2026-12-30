@@ -38,12 +38,19 @@ public class ConversionTests : TestBase
     public void Embedded_fonts_are_subset_and_text_survives()
     {
         var pdf = new Converter(NoEngines).Convert(Fixture("rapor.docx"), ".pdf", Dir).Outputs[0];
-        Assert.True(new FileInfo(pdf).Length < 200_000, $"{new FileInfo(pdf).Length} bytes");
+        Assert.True(new FileInfo(pdf).Length < 200_000, $"{new FileInfo(pdf).Length} bytes, fonts: {FontSizes(pdf)}");
         Assert.Contains("ığüşöç İĞÜŞÖÇ", PageTexts(pdf)[0]);
         PdfTools.Watermark(new(pdf), new("ÖRNEK İŞ"), Out("w.pdf"));
         Assert.True(new FileInfo(Out("w.pdf")).Length < 260_000);
         // The outlines are still there: OCR can read the rendered page.
         Assert.Contains("Yıllık Faaliyet Raporu", OcrEngine.Recognize(pdf, pages: [0]).Text);
+    }
+
+    private static string FontSizes(string pdf)
+    {
+        using var doc = PdfSharp.Pdf.IO.PdfReader.Open(pdf, PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import);
+        return string.Join(", ", doc.Internals.GetAllObjects().OfType<PdfSharp.Pdf.PdfDictionary>().Where(d => d.Elements.GetName("/Type") == "/FontDescriptor")
+            .Select(d => $"{d.Elements.GetName("/FontName")} {(d.Elements.GetDictionary("/FontFile2")?.Stream?.Value.Length ?? -1)}"));
     }
 
     [Fact]

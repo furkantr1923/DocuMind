@@ -94,11 +94,30 @@ public static class SafePaths
         {
             write(temp);
             if (!File.Exists(temp)) throw new DocuMindException("Çıktı dosyası oluşturulamadı.");
-            File.Move(temp, full, true);
+            Swap(temp, full);
         }
         finally
         {
             TempFiles.TryDelete(temp);
         }
     }
+
+    /// <summary>
+    /// Windows refuses to replace a file that DocuMind itself still has open, but allows renaming it. In that case the old
+    /// file steps aside first and comes back if the new one cannot take its place.
+    /// </summary>
+    private static void Swap(string temp, string full)
+    {
+        try { File.Move(temp, full, true); }
+        catch (Exception e) when (OperatingSystem.IsWindows() && (e is IOException or UnauthorizedAccessException) && CanStepAside(full))
+        {
+            var aside = Path.Combine(Path.GetDirectoryName(full)!, $".~{Guid.NewGuid():N}.eski");
+            File.Move(full, aside);
+            try { File.Move(temp, full); }
+            catch { File.Move(aside, full); throw; }
+            TempFiles.TryDelete(aside);
+        }
+    }
+
+    private static bool CanStepAside(string path) => File.Exists(path) && (File.GetAttributes(path) & FileAttributes.ReadOnly) == 0;
 }

@@ -14,7 +14,8 @@ public sealed class ExternalEngines
 
     public bool Enabled { get; set; } = true;
     public string? LibreOffice { get; init; } = FindLibreOffice();
-    public string? Browser { get; init; } = FindBrowser();
+    public string? Browser => Browsers.FirstOrDefault();
+    private string[] Browsers { get; } = FindBrowsers();
     public bool HasOffice(string extension) => OperatingSystem.IsWindows() && ProgId(extension) is { } id && Type.GetTypeFromProgID(id) is not null;
 
     public string Describe()
@@ -70,17 +71,25 @@ public sealed class ExternalEngines
     /// <summary>Prints a local HTML file with the installed browser. Network access is switched off for privacy.</summary>
     public bool HtmlToPdf(string html, string output, CancellationToken ct = default)
     {
-        if (!Enabled || Browser is null) return false;
+        return Enabled && Browsers.Any(b => PrintHtml(b, html, output, ct));
+    }
+
+    private static bool PrintHtml(string browser, string html, string output, CancellationToken ct)
+    {
         var profile = TempFiles.NewDirectory();
         try
         {
             var made = Path.Combine(profile, "cikti.pdf");
-            List<string> args = ["--headless", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--disable-sync", "--disable-background-networking",
+            List<string> args = ["--headless=new", "--disable-gpu", "--do-not-de-elevate", "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--disable-sync", "--disable-background-networking",
                 "--host-resolver-rules=MAP * ~NOTFOUND", $"--user-data-dir={profile}", "--no-pdf-header-footer", $"--print-to-pdf={made}", new Uri(Path.GetFullPath(html)).AbsoluteUri];
             if (!OperatingSystem.IsWindows() && Environment.UserName == "root") args.InsertRange(0, ["--no-sandbox", "--disable-dev-shm-usage"]); // CI containers only
-            Run(Browser, args, ct, 45);
+            Run(browser, args, ct, 25);
             for (var i = 0; i < 20 && !File.Exists(made); i++) Thread.Sleep(100); // the launcher may exit first
-            if (!File.Exists(made) || new FileInfo(made).Length == 0) return false;
+            if (!File.Exists(made) || new FileInfo(made).Length == 0)
+            {
+                Log.Warn($"{Path.GetFileName(browser)} PDF oluşturmadı.");
+                return false;
+            }
             File.Move(made, output, true);
             return true;
         }
@@ -208,10 +217,10 @@ public sealed class ExternalEngines
         ? First(ProgramFolders().Select(f => Path.Combine(f, "LibreOffice", "program", "soffice.com")))
         : First(["/usr/bin/soffice", "/usr/lib/libreoffice/program/soffice"]);
 
-    private static string? FindBrowser() => OperatingSystem.IsWindows()
-        ? First(ProgramFolders().Select(f => Path.Combine(f, "Microsoft", "Edge", "Application", "msedge.exe"))
-            .Concat(ProgramFolders().Select(f => Path.Combine(f, "Google", "Chrome", "Application", "chrome.exe"))))
-        : First(["/usr/bin/google-chrome", "/usr/bin/chromium"]);
+    private static string[] FindBrowsers() => (OperatingSystem.IsWindows()
+        ? ProgramFolders().Select(f => Path.Combine(f, "Microsoft", "Edge", "Application", "msedge.exe"))
+            .Concat(ProgramFolders().Select(f => Path.Combine(f, "Google", "Chrome", "Application", "chrome.exe")))
+        : ["/usr/bin/google-chrome", "/usr/bin/chromium"]).Where(File.Exists).ToArray();
 
     private static IEnumerable<string> ProgramFolders() => new[]
     {
