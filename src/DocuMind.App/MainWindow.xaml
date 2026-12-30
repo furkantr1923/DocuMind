@@ -1,0 +1,50 @@
+<Window x:Class="DocuMind.App.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="clr-namespace:DocuMind.App.Controls"
+        Title="DocuMind" Width="1360" Height="860" MinWidth="980" MinHeight="620" WindowStartupLocation="CenterScreen" Background="{StaticResource Bg}" Foreground="{StaticResource Text}"
+        FontFamily="{StaticResource UiFont}" FontSize="13" Icon="Assets/documind.ico" AllowDrop="True" UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal" SnapsToDevicePixels="True">
+  <WindowChrome.WindowChrome><WindowChrome CaptionHeight="52" ResizeBorderThickness="6" GlassFrameThickness="0,0,0,1" CornerRadius="0" UseAeroCaptionButtons="False"/></WindowChrome.WindowChrome>
+  <Grid x:Name="Root">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="224"/><ColumnDefinition/></Grid.ColumnDefinitions>
+    <Grid.RowDefinitions><RowDefinition Height="52"/><RowDefinition/></Grid.RowDefinitions>
+
+    <!-- Sidebar -->
+    <Border Grid.RowSpan="2" Background="{StaticResource Side}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
+      <DockPanel Margin="12,0">
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Height="52" Margin="6,0,0,6">
+          <Image Source="Assets/logo.png" Width="28" Height="28" RenderOptions.BitmapScalingMode="HighQuality"/>
+          <TextBlock Text="DocuMind" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" Margin="10,0,0,0"/>
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Bottom" x:Name="NavBottom" Margin="0,0,0,12"/>
+        <StackPanel x:Name="NavTop"/>
+      </DockPanel>
+    </Border>
+
+    <!-- Title bar -->
+    <Grid Grid.Column="1" Background="{StaticResource Side}">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <StackPanel x:Name="TopTools" Orientation="Horizontal" Margin="12,0" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True"/>
+      <TextBox x:Name="SearchBox" Grid.Column="1" Tag="Dosya adı ya da uzantı ara (Ctrl+E)" Height="34" MinHeight="34" MaxWidth="420" Margin="12,0" Padding="9,6" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True" KeyDown="SearchKeyDown"/>
+      <StackPanel Grid.Column="2" Orientation="Horizontal" WindowChrome.IsHitTestVisibleInChrome="True" VerticalAlignment="Top">
+        <Button Style="{StaticResource IconBtn}" Width="46" Height="38" Click="MinimizeClick" ToolTip="Simge durumuna küçült" Focusable="False"><c:Icon Kind="Minus" Size="15"/></Button>
+        <Button Style="{StaticResource IconBtn}" Width="46" Height="38" Click="MaximizeClick" ToolTip="Ekranı kapla / geri al" Focusable="False"><c:Icon x:Name="MaxIcon" Kind="Maximize" Size="13"/></Button>
+        <Button Style="{StaticResource IconBtn}" Width="46" Height="38" Click="CloseClick" ToolTip="Kapat" Focusable="False"><c:Icon Kind="Close" Size="16"/></Button>
+      </StackPanel>
+    </Grid>
+
+    <!-- Workspace -->
+    <DockPanel Grid.Row="1" Grid.Column="1">
+      <Border DockPanel.Dock="Top" x:Name="TabBar" Background="{StaticResource Side}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Visibility="Collapsed">
+        <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" PreviewMouseWheel="TabWheel" x:Name="TabScroll"><StackPanel x:Name="Tabs" Orientation="Horizontal" Margin="12,0"/></ScrollViewer>
+      </Border>
+      <Grid x:Name="Host" ClipToBounds="True"/>
+    </DockPanel>
+
+    <!-- Overlays -->
+    <Border x:Name="DropHint" Grid.ColumnSpan="2" Grid.RowSpan="2" Background="#CC121419" Visibility="Collapsed" IsHitTestVisible="False">
+      <Border HorizontalAlignment="Center" VerticalAlignment="Center" Style="{StaticResource Card}" BorderBrush="{StaticResource Accent}" Padding="40,30">
+        <StackPanel><c:Icon Kind="FolderOpen" Size="40" Foreground="{StaticResource Accent}"/><TextBlock Text="Dosyaları açmak için bırakın" Style="{StaticResource H2}" Margin="0,14,0,0"/></StackPanel>
+      </Border>
+    </Border>
+    <Border x:Name="BusyLayer" Grid.ColumnSpan="2" Grid.RowSpan="2" Background="#99121419" Visibility="Collapsed" WindowChrome.IsHitTestVisibleInChrome="True"/>
+    <ItemsControl x:Name="Toasts" Grid.ColumnSpan="2" Grid.RowSpan="2" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="20" Width="400" Focusable="False"/>
+  </Grid>
+</Window>

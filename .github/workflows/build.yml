@@ -1,0 +1,44 @@
+name: build
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Install NSIS
+        run: choco install nsis -y --no-progress
+      - name: Test, publish and build the installer
+        run: ./build/build.ps1
+      - name: Install silently and run the application self-test
+        run: |
+          $p = Start-Process artifacts/DocuMind-Setup.exe '/S' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Setup failed: $($p.ExitCode)" }
+          $env:DOCUMIND_HOME = "$env:RUNNER_TEMP\home"
+          Copy-Item tests/DocuMind.Tests/Fixtures "$env:RUNNER_TEMP\samples" -Recurse
+          $app = "$env:LOCALAPPDATA\Programs\DocuMind\DocuMind.exe"
+          $p = Start-Process $app "--self-test `"$env:RUNNER_TEMP\selftest`" `"$env:RUNNER_TEMP\samples`"" -PassThru
+          if (-not $p.WaitForExit(420000)) { $p.Kill(); Write-Host 'Timed out' }
+          Get-Content "$env:RUNNER_TEMP\selftest\rapor.txt" -Encoding utf8
+          if ($p.ExitCode -ne 0) { throw "Self-test failed: $($p.ExitCode)" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: selftest
+          path: ${{ runner.temp }}/selftest
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DocuMind
+          path: |
+            artifacts/DocuMind-Setup.exe
+            artifacts/*.zip
+            artifacts/SHA256SUMS.txt

@@ -1,0 +1,10 @@
+* text=auto
+*.sh text eol=lf
+*.ps1 text eol=crlf
+*.nsi text eol=lf
+*.dll binary
+*.ttf binary
+*.traineddata binary
+*.bmp binary
+*.ico binary
+tests/DocuMind.Tests/Fixtures/** -text

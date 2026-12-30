@@ -1,0 +1,13 @@
+﻿DocuMind – Kullanım Koşulları
+
+Telif hakkı © 2026 Furkan Baykal. Tüm hakları saklıdır.
+
+1. Bu kurulum dosyasını Furkan Baykal'dan ya da resmî GitHub sayfasından aldıysanız, DocuMind'ı kişisel bilgisayarınıza kurup kullanabilirsiniz.
+
+2. Uygulamayı ya da kaynak kodunu Furkan Baykal'ın yazılı izni olmadan kopyalayıp dağıtamaz, satamaz, değiştirilmiş sürümlerini yayımlayamazsınız.
+
+3. DocuMind açık kaynaklı bileşenler içerir. Bu bileşenler kendi lisanslarına tabidir; ayrıntılar kurulum klasöründeki THIRD-PARTY-NOTICES.md dosyasındadır.
+
+4. Yazılım "olduğu gibi" sunulur; herhangi bir garanti verilmez. Önemli belgelerinizin yedeğini almanızı öneririz.
+
+5. Yapay zekâ özetleri isteğe bağlıdır. Kullandığınızda belge metni, onayınızla, seçtiğiniz sağlayıcıya gönderilir ve o sağlayıcının koşulları geçerli olur.

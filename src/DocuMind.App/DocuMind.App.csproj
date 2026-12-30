@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>DocuMind</AssemblyName>
+    <RootNamespace>DocuMind.App</RootNamespace>
+    <AssemblyTitle>DocuMind</AssemblyTitle>
+    <ApplicationIcon>Assets\documind.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <SatelliteResourceLanguages>tr</SatelliteResourceLanguages>
+    <TieredPGO>true</TieredPGO>
+    <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DocuMind.Core\DocuMind.Core.csproj" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.16" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Assets\logo.png" />
+    <Resource Include="Assets\documind.ico" />
+    <Resource Include="Assets\Fonts\*.ttf" />
+    <None Include="..\..\assets\**" LinkBase="assets" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\native\win-x64\documind_ocr.dll" Link="documind_ocr.dll" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\third-party-licenses\*" LinkBase="third-party-licenses" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup><PublishReadyToRunExclude Include="SixLabors.ImageSharp.dll" /><PublishReadyToRunExclude Include="BouncyCastle.Cryptography.dll" /><!-- LGPL: ship the original, replaceable file --><PublishReadyToRunExclude Include="NSax.dll" /></ItemGroup>
+  <!-- Native debug symbols of third-party libraries would add about 100 MB. -->
+  <Target Name="DropNativeSymbols" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup><ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb'" /></ItemGroup>
+  </Target>
+</Project>

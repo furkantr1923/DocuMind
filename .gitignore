@@ -1,0 +1,13 @@
+bin/
+obj/
+artifacts/
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+TestResults/
+*.log
+*.db
+.env
+native/work/
