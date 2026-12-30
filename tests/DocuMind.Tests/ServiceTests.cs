@@ -136,6 +136,7 @@ public sealed class EngineFactAttribute : FactAttribute
         var e = new ExternalEngines();
         if (office && (e.LibreOffice is null || e.HasOffice(".docx"))) Skip = "LibreOffice kurulu değil.";
         if (browser && (e.Browser is null || !OperatingSystem.IsWindows())) Skip = "Edge/Chrome ile yazdırma yalnızca Windows'ta denenir.";
+        if (browser && Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true") Skip = "GitHub sunucusunda Edge ve Chrome PDF yazdırmayı bitirmiyor.";
     }
 }
 

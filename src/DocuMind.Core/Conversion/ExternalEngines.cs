@@ -83,7 +83,7 @@ public sealed class ExternalEngines
             List<string> args = ["--headless=new", "--disable-gpu", "--do-not-de-elevate", "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--disable-sync", "--disable-background-networking",
                 "--host-resolver-rules=MAP * ~NOTFOUND", $"--user-data-dir={profile}", "--no-pdf-header-footer", $"--print-to-pdf={made}", new Uri(Path.GetFullPath(html)).AbsoluteUri];
             if (!OperatingSystem.IsWindows() && Environment.UserName == "root") args.InsertRange(0, ["--no-sandbox", "--disable-dev-shm-usage"]); // CI containers only
-            Run(browser, args, ct, 25);
+            Run(browser, args, ct, 15);
             for (var i = 0; i < 20 && !File.Exists(made); i++) Thread.Sleep(100); // the launcher may exit first
             if (!File.Exists(made) || new FileInfo(made).Length == 0)
             {
